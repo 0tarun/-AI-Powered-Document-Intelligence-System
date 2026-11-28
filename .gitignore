@@ -1,4 +1,4 @@
-# Environment variables (খুবই গুরুত্বপূর্ণ: কখনোই GitHub-এ পুশ করবেন না)
+
 .env
 .env.*
 !.env.example
