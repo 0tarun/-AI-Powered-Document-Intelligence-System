@@ -8,7 +8,6 @@ const { Pool } = pg;
 const rawUrl = process.env.DATABASE_URL || "";
 const isCloudDb = rawUrl.includes("sslmode=") || process.env.NODE_ENV === "production";
 
-// connectionString থেকে sslmode প্যারামিটার সরিয়ে নিচ্ছি যাতে নিচের ssl config কাজ করে
 const cleanConnectionString = rawUrl.replace(/([?&])sslmode=[^&]+(&?)/, (match, p1, p2) => {
   if (p1 === "?" && p2 === "&") return "?";
   if (p1 === "&" && p2 === "&") return "&";
