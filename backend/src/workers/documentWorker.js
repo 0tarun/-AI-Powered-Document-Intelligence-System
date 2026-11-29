@@ -4,6 +4,8 @@ import { redisConnection } from "../config/redis.js";
 import { pool } from "../config/db.js";
 import { DOCUMENT_QUEUE_NAME } from "../queues/documentQueue.js";
 
+const PROCESSOR_URL = process.env.PYTHON_PROCESSOR_URL || "http://127.0.0.1:8000";
+
 console.log(`Starting BullMQ worker for queue "${DOCUMENT_QUEUE_NAME}"...`);
 
 const worker = new Worker(
@@ -29,7 +31,52 @@ const worker = new Worker(
         [documentId, JSON.stringify({ jobId: job.id, fileType, filePath })]
       );
 
-      // TODO: Call Python processor -> Gemini extraction -> Validation -> Pinecone indexing here
+      // Call Python processor -> Extract -> Analyze -> Validate -> Pinecone indexing
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5 * 60 * 1000);
+
+      let processorResult;
+      try {
+        const response = await fetch(`${PROCESSOR_URL}/process`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            document_id: documentId,
+            file_path: filePath,
+            file_type: fileType,
+            index_to_pinecone: true,
+          }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Processor HTTP ${response.status}: ${errorText}`);
+        }
+
+        processorResult = await response.json();
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
+      await client.query(
+        `
+        INSERT INTO processing_events (document_id, stage, status, duration_ms, details)
+        VALUES ($1, 'python_process', 'completed', $2, $3::jsonb);
+        `,
+        [
+          documentId,
+          processorResult?.timings_ms?.total ?? 0,
+          JSON.stringify({
+            jobId: job.id,
+            model: processorResult?.model,
+            isValid: processorResult?.validation?.is_valid,
+            indexed: processorResult?.indexing?.indexed,
+            chunksCount: processorResult?.indexing?.chunks_count,
+            timingsMs: processorResult?.timings_ms,
+          }),
+        ]
+      );
 
       const durationMs = Date.now() - startTime;
 
@@ -47,7 +94,7 @@ const worker = new Worker(
       );
 
       console.log(`[Job ${job.id}] Completed document ${documentId} in ${durationMs}ms.`);
-      return { documentId, status: "completed" };
+      return { documentId, status: "completed", processorResult };
     } catch (err) {
       const durationMs = Date.now() - startTime;
       await client
@@ -56,7 +103,15 @@ const worker = new Worker(
           INSERT INTO processing_events (document_id, stage, status, duration_ms, details)
           VALUES ($1, 'worker_error', 'failed', $2, $3::jsonb);
           `,
-          [documentId, durationMs, JSON.stringify({ jobId: job.id, error: err.message })]
+          [
+            documentId,
+            durationMs,
+            JSON.stringify({
+              jobId: job.id,
+              attempt: job.attemptsMade + 1,
+              error: err.message,
+            }),
+          ]
         )
         .catch(() => {});
 
