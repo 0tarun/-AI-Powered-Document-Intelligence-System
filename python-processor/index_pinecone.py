@@ -1,4 +1,5 @@
 from __future__ import annotations
+from pinecone import EmbedQuery, Pinecone
 
 import json
 import os
@@ -129,17 +130,32 @@ def search_documents(
 ) -> dict[str, Any]:
     target_namespace = namespace or os.getenv("PINECONE_NAMESPACE") or "documents"
     index = _get_pinecone_index(index_name)
+    target_fields = ["chunk_text", "title"]
 
     res = index.documents.search(
         namespace=target_namespace,
-        query={
-            "inputs": {"text": query},
-            "top_k": top_k,
-        },
-        fields=["chunk_text", "title"],
+        top_k=top_k,
+        score_by=[EmbedQuery(query=query, field="chunk_text")],
+        include_fields=target_fields,
     )
-    return res.to_dict() if hasattr(res, "to_dict") else dict(res)
 
+    matches: list[dict[str, Any]] = []
+    for doc in getattr(res, "matches", None) or []:
+        fields_data: dict[str, Any] = {}
+        for f in target_fields:
+            val = getattr(doc, f, None)
+            if val is not None:
+                fields_data[f] = val
+        matches.append({
+            "id": getattr(doc, "id", None),
+            "score": getattr(doc, "score", None),
+            "fields": fields_data,
+        })
+
+    return {
+        "namespace": target_namespace,
+        "matches": matches,
+    }
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
