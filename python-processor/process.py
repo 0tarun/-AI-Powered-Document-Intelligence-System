@@ -38,7 +38,40 @@ def process_document(
     # 2. Analyze
     t1 = time.perf_counter()
     if full_text:
-        analyzed = analyze_text(full_text, metadata=meta, model=model)
+        try:
+            analyzed = analyze_text(full_text, metadata=meta, model=model)
+        except Exception as exc:
+            err_msg = str(exc)
+            is_transient = (
+                "503" in err_msg
+                or "UNAVAILABLE" in err_msg
+                or "429" in err_msg
+                or "RESOURCE_EXHAUSTED" in err_msg
+            )
+            if not is_transient:
+                raise
+            analyzed = {
+                "model": model,
+                "truncated": False,
+                "analysis_status": "fallback_unavailable",
+                "analysis_error": err_msg,
+                "analysis": {
+                    "document_type": "unclassified_due_to_model_load",
+                    "title": Path(file_path).name,
+                    "summary": "AI analysis temporarily skipped because the model was busy (503).",
+                    "language": "unknown",
+                    "key_fields": [],
+                    "entities": [],
+                    "line_items": [],
+                    "financials": {
+                        "subtotal": None,
+                        "tax": None,
+                        "total": None,
+                        "currency": None,
+                    },
+                    "anomalies_or_notes": [f"Gemini transient error: {err_msg}"],
+                },
+            }
     else:
         analyzed = {
             "model": model,
@@ -60,8 +93,6 @@ def process_document(
                 "anomalies_or_notes": ["Extracted text is empty."],
             },
         }
-    analyzed["extraction_summary"] = meta
-    timings_ms["analyze"] = int((time.perf_counter() - t1) * 1000)
 
     # 3. Validate
     t2 = time.perf_counter()
@@ -93,7 +124,11 @@ def process_document(
 
     return {
         "document_id": doc_id,
-        "extraction": meta,
+        "extraction": {
+            **meta,
+            "pages": extracted.get("pages") or [],
+            "full_text": full_text,
+        },
         "analysis": analyzed.get("analysis"),
         "model": analyzed.get("model"),
         "validation": validation,
