@@ -1,122 +1,113 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import React, { useCallback, useEffect, useState } from "react";
+import { FileStack, AlertCircle } from "lucide-react";
+import { listDocuments } from "./api/documentsApi";
+import UploadCard from "./components/UploadCard";
+import DocumentList from "./components/DocumentList";
+import SemanticSearch from "./components/SemanticSearch";
+import DocumentDetailsModal from "./components/DocumentDetailsModal";
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [documents, setDocuments] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedDocId, setSelectedDocId] = useState(null);
+
+  const fetchDocs = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      setError("");
+      try {
+        const data = await listDocuments(statusFilter);
+        setDocuments(data.documents || []);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [statusFilter]
+  );
+
+  useEffect(() => {
+    fetchDocs(false);
+  }, [fetchDocs]);
+
+  // Auto-poll while any document is queued or processing
+  useEffect(() => {
+    const hasActiveJob = documents.some(
+      (d) => d.status === "queued" || d.status === "processing"
+    );
+    if (!hasActiveJob) return;
+
+    const timer = setInterval(() => {
+      fetchDocs(true);
+    }, 3000);
+
+    return () => clearInterval(timer);
+  }, [documents, fetchDocs]);
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="min-h-screen bg-slate-100 text-slate-900">
+      {/* Top Bar */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-indigo-600 text-white">
+              <FileStack className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+                DocIntel Studio
+              </h1>
+              <p className="text-[11px] text-slate-500 hidden sm:block">
+                Express + BullMQ + FastAPI + Gemini + Pinecone + PostgreSQL
+              </p>
+            </div>
+          </div>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          <div className="text-xs text-slate-500">
+            Total loaded: <strong className="text-slate-800">{documents.length}</strong>
+          </div>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        {error && (
+          <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column: Upload + Semantic Search */}
+          <div className="lg:col-span-5 space-y-6">
+            <UploadCard onUploaded={() => fetchDocs(true)} />
+            <SemanticSearch onOpenDocument={(id) => setSelectedDocId(id)} />
+          </div>
+
+          {/* Right Column: Document List */}
+          <div className="lg:col-span-7">
+            <DocumentList
+              documents={documents}
+              loading={loading}
+              statusFilter={statusFilter}
+              onStatusChange={setStatusFilter}
+              onRefresh={() => fetchDocs(false)}
+              onSelectDocument={(id) => setSelectedDocId(id)}
+              selectedDocId={selectedDocId}
+            />
+          </div>
+        </div>
+      </main>
+
+      {/* Details Modal */}
+      <DocumentDetailsModal
+        documentId={selectedDocId}
+        onClose={() => setSelectedDocId(null)}
+      />
+    </div>
+  );
 }
-
-export default App
