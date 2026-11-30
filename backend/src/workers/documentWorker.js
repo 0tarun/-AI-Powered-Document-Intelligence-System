@@ -169,6 +169,78 @@ const worker = new Worker(
       const validation = processorResult?.validation || {};
 
       if (analysis && typeof analysis === "object" && Object.keys(analysis).length > 0) {
+        const keyFields = Array.isArray(analysis.key_fields) ? analysis.key_fields : [];
+        const findKeyField = (...names) => {
+          const hit = keyFields.find((kf) =>
+            names.some((n) => String(kf?.name || "").toLowerCase().includes(n))
+          );
+          return hit?.value ? String(hit.value).trim() : null;
+        };
+
+        const rawDate = analysis.invoice_date ?? findKeyField("invoice date", "date");
+        const parsedDate =
+          rawDate && /^\d{4}-\d{2}-\d{2}$/.test(String(rawDate).trim())
+            ? String(rawDate).trim()
+            : null;
+
+        const invoiceNumber =
+          analysis.invoice_number ?? findKeyField("invoice number", "invoice no", "invoice #") ?? null;
+        const supplierName =
+          analysis.supplier_name ?? analysis.vendor_name ?? findKeyField("supplier", "vendor", "from") ?? null;
+        const customerName =
+          analysis.customer_name ?? analysis.client_name ?? findKeyField("customer", "billed to", "client") ?? null;
+
+        const fin = analysis.financials || {};
+        const subtotal = analysis.subtotal ?? fin.subtotal ?? null;
+        const tax = analysis.tax ?? analysis.tax_amount ?? fin.tax ?? null;
+        const total = analysis.total ?? analysis.total_amount ?? fin.total ?? null;
+        const currency = (analysis.currency || fin.currency || "USD").slice(0, 3).toUpperCase();
+
+        // Check for duplicate invoice across other documents (Task 3)
+        let isDuplicateInvoice = false;
+        if (invoiceNumber) {
+          const dupCheck = await client.query(
+            `SELECT id, document_id FROM invoices
+             WHERE LOWER(invoice_number) = LOWER($1)
+               AND LOWER(COALESCE(supplier_name, '')) = LOWER(COALESCE($2, ''))
+               AND document_id != $3
+             LIMIT 1;`,
+            [invoiceNumber, supplierName, documentId]
+          );
+          isDuplicateInvoice = dupCheck.rows.length > 0;
+        }
+
+        const issues =
+          validation.issues ||
+          [
+            ...(validation.errors || []).map((msg) => ({
+              rule: msg?.code || "validation_error",
+              severity: "error",
+              message: typeof msg === "string" ? msg : msg.message || JSON.stringify(msg),
+              field: msg?.field ?? null,
+            })),
+            ...(validation.warnings || []).map((msg) => ({
+              rule: msg?.code || "validation_warning",
+              severity: "warning",
+              message: typeof msg === "string" ? msg : msg.message || JSON.stringify(msg),
+              field: msg?.field ?? null,
+            })),
+          ];
+
+        if (isDuplicateInvoice) {
+          issues.push({
+            rule: "DUPLICATE_INVOICE",
+            severity: "warning",
+            message: `Duplicate invoice detected: '${invoiceNumber}' from supplier '${supplierName || "unknown"}' already exists.`,
+            field: "invoice_number",
+          });
+        }
+
+        const needsReview =
+          validation.is_valid === false ||
+          validation.status === "passed_with_warnings" ||
+          issues.length > 0;
+
         const invoiceRes = await client.query(
           `
           INSERT INTO invoices (
@@ -180,17 +252,17 @@ const worker = new Worker(
           `,
           [
             documentId,
-            analysis.invoice_number ?? null,
-            analysis.invoice_date ?? null,
-            analysis.supplier_name ?? analysis.vendor_name ?? null,
-            analysis.customer_name ?? analysis.client_name ?? null,
-            analysis.subtotal ?? null,
-            analysis.tax ?? analysis.tax_amount ?? null,
-            analysis.total ?? analysis.total_amount ?? null,
-            (analysis.currency || "USD").slice(0, 3).toUpperCase(),
+            invoiceNumber,
+            parsedDate,
+            supplierName,
+            customerName,
+            subtotal,
+            tax,
+            total,
+            currency,
             JSON.stringify(analysis.field_confidence || {}),
             JSON.stringify(analysis),
-            validation.is_valid === false ? "needs_review" : "pending",
+            needsReview ? "needs_review" : "pending",
           ]
         );
 
@@ -226,23 +298,6 @@ const worker = new Worker(
         }
 
         // 5. Save validation issues if any
-        const issues =
-          validation.issues ||
-          [
-            ...(validation.errors || []).map((msg) => ({
-              rule: "validation_error",
-              severity: "error",
-              message: typeof msg === "string" ? msg : msg.message || JSON.stringify(msg),
-              field: msg?.field ?? null,
-            })),
-            ...(validation.warnings || []).map((msg) => ({
-              rule: "validation_warning",
-              severity: "warning",
-              message: typeof msg === "string" ? msg : msg.message || JSON.stringify(msg),
-              field: msg?.field ?? null,
-            })),
-          ];
-
         if (Array.isArray(issues) && issues.length > 0) {
           for (const issue of issues) {
             await client.query(

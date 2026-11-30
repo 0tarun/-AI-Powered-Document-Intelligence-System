@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from analyze import analyze_document
+from cross_verify import cross_verify_documents
 from extract import extract_document
 from index_pinecone import search_documents
 from process import process_document
@@ -30,6 +31,12 @@ class AnalyzeRequest(BaseModel):
 
 class ValidateRequest(BaseModel):
     payload: dict[str, Any]
+
+
+class CrossVerifyRequest(BaseModel):
+    source: dict[str, Any]
+    target: dict[str, Any]
+    tolerance: float = 0.05
 
 
 class ProcessRequest(BaseModel):
@@ -77,6 +84,14 @@ def endpoint_analyze(req: AnalyzeRequest) -> dict[str, Any]:
 def endpoint_validate(req: ValidateRequest) -> dict[str, Any]:
     try:
         return validate_analysis_payload(req.payload)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/cross-verify")
+def endpoint_cross_verify(req: CrossVerifyRequest) -> dict[str, Any]:
+    try:
+        return cross_verify_documents(req.source, req.target, req.tolerance)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

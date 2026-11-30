@@ -1,5 +1,4 @@
 from __future__ import annotations
-from pinecone import EmbedQuery, Pinecone
 
 import json
 import os
@@ -8,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from pinecone import Pinecone
+from pinecone import EmbedQuery, Pinecone
 
 from extract import extract_document
 
@@ -75,9 +74,12 @@ def index_document_to_pinecone(
     title: str | None = None,
     index_name: str | None = None,
     namespace: str | None = None,
+    full_text: str | None = None,
 ) -> dict[str, Any]:
-    extracted = extract_document(file_path, file_type)
-    full_text = (extracted.get("full_text") or "").strip()
+    # Use provided full_text to avoid double extraction (Issue #15 fix)
+    if full_text is None:
+        extracted = extract_document(file_path, file_type)
+        full_text = (extracted.get("full_text") or "").strip()
 
     if not full_text:
         return {
@@ -156,6 +158,7 @@ def search_documents(
         "namespace": target_namespace,
         "matches": matches,
     }
+
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:

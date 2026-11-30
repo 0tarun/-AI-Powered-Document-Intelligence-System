@@ -6,12 +6,12 @@ from typing import Any
 
 import fitz  # PyMuPDF
 import pandas as pd
-from PIL import Image
+from PIL import Image, ImageFilter, ImageOps
 import pytesseract
 
 
 def _configure_tesseract() -> None:
-    """Windows-এ সাধারণ Tesseract পাথ থাকলে সেট করে।"""
+    """Set Tesseract path if available on Windows."""
     tesseract_cmd = os.getenv("TESSERACT_CMD")
     if tesseract_cmd and Path(tesseract_cmd).exists():
         pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
@@ -22,10 +22,25 @@ def _configure_tesseract() -> None:
         pytesseract.pytesseract.tesseract_cmd = str(default_win_path)
 
 
-def _ocr_image(image: Image.Image) -> str:
-    _configure_tesseract()
+_configure_tesseract()
+
+
+def _preprocess_image_for_ocr(image: Image.Image) -> Image.Image:
+    """Enhance poor-quality scans (upscale small images, grayscale, autocontrast, sharpen)."""
+    gray = ImageOps.grayscale(image)
+    w, h = gray.size
+    if w < 1000 or h < 1000:
+        scale = 2 if max(w, h) < 800 else 1.5
+        gray = gray.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
+    contrasted = ImageOps.autocontrast(gray, cutoff=1)
+    sharpened = contrasted.filter(ImageFilter.SHARPEN)
+    return sharpened
+
+
+def _ocr_image(image: Image.Image, preprocess: bool = True) -> str:
     lang = os.getenv("OCR_LANG", "eng")
-    text = pytesseract.image_to_string(image, lang=lang)
+    target = _preprocess_image_for_ocr(image) if preprocess else image
+    text = pytesseract.image_to_string(target, lang=lang)
     return text.strip()
 
 
@@ -42,11 +57,10 @@ def extract_from_pdf(file_path: Path) -> dict[str, Any]:
             text = (page.get_text("text") or "").strip()
             extraction_method = "pymupdf"
 
-            # পেজে খুব কম বা কোনো টেক্সট না থাকলে OCR ফলব্যাক
             if len(text) < 20:
                 pix = page.get_pixmap(dpi=200)
                 img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
-                ocr_text = _ocr_image(img)
+                ocr_text = _ocr_image(img, preprocess=True)
                 if ocr_text:
                     text = ocr_text
                     extraction_method = "ocr_fallback"
@@ -76,7 +90,7 @@ def extract_from_pdf(file_path: Path) -> dict[str, Any]:
 def extract_from_image(file_path: Path, file_type: str) -> dict[str, Any]:
     with Image.open(file_path) as img:
         rgb_img = img.convert("RGB")
-        text = _ocr_image(rgb_img)
+        text = _ocr_image(rgb_img, preprocess=True)
         width, height = rgb_img.size
 
     return {
@@ -150,14 +164,27 @@ def extract_document(file_path: str | Path, file_type: str | None = None) -> dic
 
     ext = (file_type or path.suffix.lstrip(".")).lower().strip()
 
-    if ext == "pdf":
-        return extract_from_pdf(path)
-    if ext in {"png", "jpg", "jpeg", "webp"}:
-        return extract_from_image(path, ext)
-    if ext == "csv":
-        return extract_from_csv(path)
-    if ext in {"xlsx", "xls"}:
-        return extract_from_xlsx(path)
+    try:
+        if ext == "pdf":
+            return extract_from_pdf(path)
+        if ext in {"png", "jpg", "jpeg", "webp", "tiff", "tif"}:
+            return extract_from_image(path, ext)
+        if ext == "csv":
+            return extract_from_csv(path)
+        if ext in {"xlsx", "xls"}:
+            return extract_from_xlsx(path)
+    except (FileNotFoundError, ValueError):
+        raise
+    except Exception as exc:
+        return {
+            "file_type": ext,
+            "page_count": 0,
+            "pages": [],
+            "full_text": "",
+            "char_count": 0,
+            "error": f"Failed to process {ext} file '{path.name}': {exc}",
+            "corrupted": True,
+        }
 
     raise ValueError(f"Unsupported file type for extraction: '{ext}'")
 

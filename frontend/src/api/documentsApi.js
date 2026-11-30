@@ -8,6 +8,11 @@ async function parseResponse(res, fallbackMessage) {
   return data;
 }
 
+export async function checkHealth() {
+  const res = await fetch("/health");
+  return parseResponse(res, "Backend health check failed.");
+}
+
 export async function uploadDocument(file) {
   const formData = new FormData();
   formData.append("file", file);
@@ -20,11 +25,13 @@ export async function uploadDocument(file) {
   return parseResponse(res, "Failed to upload document.");
 }
 
-export async function listDocuments(status = "") {
+export async function listDocuments({ status = "", q = "", page = 1, limit = 20 } = {}) {
   const params = new URLSearchParams();
-  if (status) {
-    params.set("status", status);
-  }
+  if (status) params.set("status", status);
+  if (q) params.set("q", q);
+  if (page) params.set("page", String(page));
+  if (limit) params.set("limit", String(limit));
+
   const queryString = params.toString();
   const url = queryString ? `${API_BASE}/documents?${queryString}` : `${API_BASE}/documents`;
 
@@ -45,4 +52,22 @@ export async function searchDocuments(query, topK = 5) {
   });
 
   return parseResponse(res, "Failed to perform semantic search.");
+}
+
+export async function correctInvoice(documentId, corrections) {
+  const res = await fetch(`${API_BASE}/documents/${documentId}/correct`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ corrections }),
+  });
+
+  return parseResponse(res, "Failed to save invoice corrections.");
+}
+
+export async function reprocessDocument(documentId) {
+  const res = await fetch(`${API_BASE}/documents/${documentId}/reprocess`, {
+    method: "POST",
+  });
+
+  return parseResponse(res, "Failed to reprocess document.");
 }

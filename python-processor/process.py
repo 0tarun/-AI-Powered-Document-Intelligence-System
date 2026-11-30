@@ -93,6 +93,7 @@ def process_document(
                 "anomalies_or_notes": ["Extracted text is empty."],
             },
         }
+    timings_ms["analyze"] = int((time.perf_counter() - t1) * 1000)
 
     # 3. Validate
     t2 = time.perf_counter()
@@ -117,6 +118,7 @@ def process_document(
             file_type=extracted.get("file_type") or file_type,
             title=doc_title,
             namespace=namespace,
+            full_text=full_text,
         )
         timings_ms["index_pinecone"] = int((time.perf_counter() - t3) * 1000)
 
