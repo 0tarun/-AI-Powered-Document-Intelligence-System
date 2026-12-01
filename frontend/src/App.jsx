@@ -284,8 +284,8 @@ export default function App() {
           </div>
 
           {activeNav === "search" ? (
-            <div className="max-w-4xl">
-              <SemanticSearch onOpenDocument={(id) => setSelectedDocId(id)} />
+            <div className="max-w-5xl mx-auto">
+              <SemanticSearch onOpenDocument={(id) => setSelectedDocId(id)} expanded />
             </div>
           ) : (
             <div className="grid grid-cols-12 gap-6 items-start">

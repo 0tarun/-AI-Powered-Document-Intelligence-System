@@ -86,16 +86,18 @@ router.post("/upload", uploadMiddleware.single("file"), async (req, res) => {
 
 // ─── Semantic Search via FastAPI + PostgreSQL metadata enrichment ─────────────
 router.post("/search", async (req, res) => {
-  const { query, top_k = 5 } = req.body || {};
+  const { query, top_k = 5, file_type = "" } = req.body || {};
   if (!query || typeof query !== "string" || !query.trim()) {
     return res.status(400).json({ error: "Field 'query' is required." });
   }
 
+  const startedAt = Date.now();
   try {
+    const requestedTopK = Math.min(50, Math.max(1, Number(top_k) || 5));
     const pyRes = await fetch(`${PROCESSOR_URL}/search`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: query.trim(), top_k: Number(top_k) || 5 }),
+      body: JSON.stringify({ query: query.trim(), top_k: requestedTopK }),
     });
 
     if (!pyRes.ok) {
@@ -110,31 +112,73 @@ router.post("/search", async (req, res) => {
       ...new Set(
         matches
           .map((m) => (typeof m.id === "string" ? m.id.split("_chunk_")[0] : null))
-          .filter(Boolean)
+          .filter((id) => id && UUID_REGEX.test(id))
       ),
     ];
+    const pineconeIds = matches.map((m) => m.id).filter(Boolean);
 
     let docsById = {};
+    let invoicesByDocId = {};
+    let chunksByPineconeId = {};
+
     if (docIds.length > 0) {
-      const { rows } = await pool.query(
-        `SELECT id, filename, file_type, status, created_at FROM documents WHERE id = ANY($1::uuid[]);`,
-        [docIds]
+      const [docsRes, invRes, chunksRes] = await Promise.all([
+        pool.query(
+          `SELECT id, filename, file_type, page_count, status, created_at
+           FROM documents
+           WHERE id = ANY($1::uuid[]);`,
+          [docIds]
+        ),
+        pool.query(
+          `SELECT DISTINCT ON (document_id)
+             document_id, invoice_number, invoice_date, supplier_name, customer_name,
+             total, currency, review_status
+           FROM invoices
+           WHERE document_id = ANY($1::uuid[])
+           ORDER BY document_id, created_at DESC;`,
+          [docIds]
+        ),
+        pineconeIds.length > 0
+          ? pool.query(
+              `SELECT pinecone_id, page_number, chunk_index
+               FROM chunks
+               WHERE pinecone_id = ANY($1::text[]);`,
+              [pineconeIds]
+            )
+          : Promise.resolve({ rows: [] }),
+      ]);
+
+      docsById = Object.fromEntries(docsRes.rows.map((d) => [d.id, d]));
+      invoicesByDocId = Object.fromEntries(invRes.rows.map((inv) => [inv.document_id, inv]));
+      chunksByPineconeId = Object.fromEntries(
+        chunksRes.rows.map((c) => [c.pinecone_id, c])
       );
-      docsById = Object.fromEntries(rows.map((d) => [d.id, d]));
     }
 
-    const enrichedMatches = matches.map((m) => {
+    let enrichedMatches = matches.map((m) => {
       const docId = typeof m.id === "string" ? m.id.split("_chunk_")[0] : null;
+      const chunkMeta = chunksByPineconeId[m.id] || null;
       return {
         ...m,
         documentId: docId,
         document: docId ? docsById[docId] || null : null,
+        invoice: docId ? invoicesByDocId[docId] || null : null,
+        page_number: chunkMeta?.page_number ?? null,
+        chunk_index: chunkMeta?.chunk_index ?? null,
       };
     });
+
+    if (typeof file_type === "string" && file_type.trim()) {
+      const targetType = file_type.trim().toLowerCase();
+      enrichedMatches = enrichedMatches.filter(
+        (m) => (m.document?.file_type || "").toLowerCase() === targetType
+      );
+    }
 
     return res.json({
       query: query.trim(),
       namespace: searchData?.results?.namespace,
+      duration_ms: Date.now() - startedAt,
       matches: enrichedMatches,
     });
   } catch (err) {

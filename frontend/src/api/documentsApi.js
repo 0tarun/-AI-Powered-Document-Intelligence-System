@@ -44,11 +44,15 @@ export async function getDocumentDetails(documentId) {
   return parseResponse(res, "Failed to fetch document details.");
 }
 
-export async function searchDocuments(query, topK = 5) {
+export async function searchDocuments(query, topK = 5, fileType = "") {
   const res = await fetch(`${API_BASE}/documents/search`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, top_k: topK }),
+    body: JSON.stringify({
+      query,
+      top_k: topK,
+      ...(fileType ? { file_type: fileType } : {}),
+    }),
   });
 
   return parseResponse(res, "Failed to perform semantic search.");
