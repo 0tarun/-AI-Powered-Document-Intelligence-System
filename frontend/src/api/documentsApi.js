@@ -1,4 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api";
+const BACKEND_ORIGIN = API_BASE.endsWith("/api")
+  ? API_BASE.slice(0, -4)
+  : API_BASE.replace(/\/$/, "");
 
 async function parseResponse(res, fallbackMessage) {
   const data = await res.json().catch(() => ({}));
@@ -9,7 +12,8 @@ async function parseResponse(res, fallbackMessage) {
 }
 
 export async function checkHealth() {
-  const res = await fetch("/health");
+  const healthUrl = BACKEND_ORIGIN ? `${BACKEND_ORIGIN}/health` : "/health";
+  const res = await fetch(healthUrl);
   return parseResponse(res, "Backend health check failed.");
 }
 
