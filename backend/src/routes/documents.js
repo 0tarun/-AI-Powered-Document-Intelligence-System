@@ -583,6 +583,38 @@ router.post("/:id/reprocess", async (req, res) => {
   }
 });
 
+// ─── Delete a document & its local file (CASCADE cleans child tables) ──────
+router.delete("/:id", async (req, res) => {
+  const { id } = req.params;
+  if (!validateUUID(id, res)) return;
+
+  try {
+    const docRes = await pool.query(
+      `SELECT id, filename, storage_path FROM documents WHERE id = $1;`,
+      [id]
+    );
+    if (docRes.rows.length === 0) {
+      return res.status(404).json({ error: "Document not found." });
+    }
+
+    const doc = docRes.rows[0];
+    await pool.query(`DELETE FROM documents WHERE id = $1;`, [id]);
+
+    if (doc.storage_path) {
+      await fs.unlink(doc.storage_path).catch(() => {});
+    }
+
+    return res.json({
+      message: "Document deleted successfully.",
+      deletedId: doc.id,
+      filename: doc.filename,
+    });
+  } catch (err) {
+    console.error("Delete document error:", err);
+    return res.status(500).json({ error: "Failed to delete document." });
+  }
+});
+
 // ─── Get a single document ──────────────────────────────────────────────────
 router.get("/:id", async (req, res) => {
   const { id } = req.params;

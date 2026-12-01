@@ -32,6 +32,7 @@ test("Backend routes define upload, search, details, list, events, correct, repr
     'router.get("/:id/events"',
     'router.patch("/:id/correct"',
     'router.post("/:id/reprocess"',
+    'router.delete("/:id"',
   ]) {
     assert.ok(routesSrc.includes(route), `Missing route: ${route}`);
   }

@@ -46,10 +46,7 @@ function highlightText(text, query) {
   const parts = text.split(regex);
   return parts.map((part, i) =>
     regex.test(part) ? (
-      <mark
-        key={i}
-        className="bg-violet-100/90 text-violet-900 px-1 py-0.5 rounded-sm font-semibold"
-      >
+      <mark key={i} className="bg-teal-500/25 text-teal-200 px-1 py-0.5 rounded-sm font-semibold">
         {part}
       </mark>
     ) : (
@@ -62,33 +59,15 @@ function SimilarityMeter({ score }) {
   if (typeof score !== "number") return null;
   const pct = Math.min(100, Math.max(0, Math.round(score * 100)));
 
-  const palette =
-    pct >= 75
-      ? {
-          badge: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
-          bar: "bg-emerald-500",
-        }
-      : pct >= 50
-      ? {
-          badge: "bg-violet-50 text-violet-700 border-violet-200/80",
-          bar: "bg-violet-500",
-        }
-      : {
-          badge: "bg-amber-50 text-amber-700 border-amber-200/80",
-          bar: "bg-amber-500",
-        };
-
   return (
     <div className="flex items-center gap-2.5">
-      <div className="w-16 h-1.5 rounded-full bg-slate-200/80 overflow-hidden hidden sm:block">
+      <div className="w-16 h-1.5 rounded-full bg-[#122428] overflow-hidden hidden sm:block">
         <div
-          className={`h-full rounded-full transition-all duration-300 ${palette.bar}`}
+          className="h-full rounded-full bg-teal-400 transition-all duration-300"
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span
-        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border tabular-nums ${palette.badge}`}
-      >
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-teal-500/30 bg-teal-500/15 text-teal-300 tabular-nums">
         {pct}%
         <span className="opacity-65 font-normal">({score.toFixed(3)})</span>
       </span>
@@ -155,85 +134,45 @@ export default function SemanticSearch({ onOpenDocument, expanded = false }) {
       : null;
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-      {/* Hero / Search Header */}
-      <div
-        className={`relative border-b border-slate-200/80 ${
-          expanded
-            ? "p-7 bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-950 text-white"
-            : "p-5 bg-gradient-to-br from-violet-50/90 via-indigo-50/50 to-white"
-        }`}
-      >
-        {/* Top Header Row */}
+    <div className="bg-[#0b1518] border border-[#172b30] rounded-2xl overflow-hidden">
+      {/* Header */}
+      <div className="p-5 bg-gradient-to-r from-[#0d1f23] via-[#0b181b] to-[#0b1518] border-b border-[#16282c]">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-sm ${
-                expanded
-                  ? "bg-white/10 border border-white/15 text-violet-200 backdrop-blur-xs"
-                  : "bg-gradient-to-br from-violet-600 to-indigo-600 text-white"
-              }`}
-            >
-              <Sparkles className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-teal-500/15 border border-teal-500/30 text-teal-300 flex items-center justify-center">
+              <Sparkles className="w-4.5 h-4.5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2
-                  className={`font-bold tracking-tight ${
-                    expanded ? "text-base text-white" : "text-sm text-slate-900"
-                  }`}
-                >
-                  Semantic Vector Search
-                </h2>
-                <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                    expanded
-                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
-                      : "bg-violet-100 text-violet-700"
-                  }`}
-                >
+                <h2 className="text-sm font-semibold text-white">Semantic Knowledge Search</h2>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#112428] border border-[#1f3b41] text-teal-300">
                   <Database className="w-2.5 h-2.5" />
-                  Pinecone + Postgres
+                  Pinecone
                 </span>
               </div>
-              <p className={`text-xs mt-0.5 ${expanded ? "text-slate-300" : "text-slate-500"}`}>
-                Search documents by meaning, financial context, or vendor concepts
+              <p className="text-xs text-slate-400">
+                Natural-language vector search across indexed document chunks
               </p>
             </div>
           </div>
 
           {searchResult?.duration_ms != null && (
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium tabular-nums ${
-                expanded
-                  ? "bg-white/10 text-slate-200 border border-white/15"
-                  : "bg-white border border-slate-200 text-slate-600"
-              }`}
-            >
-              <Clock className="w-3 h-3 text-violet-400" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#071012] border border-[#1a2f34] text-[11px] text-teal-300 tabular-nums">
+              <Clock className="w-3 h-3" />
               {searchResult.duration_ms} ms
             </span>
           )}
         </div>
 
-        {/* Command-style Search Input */}
-        <form onSubmit={handleSearch} className="flex items-center gap-2.5">
+        <form onSubmit={handleSearch} className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Search
-              className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${
-                expanded ? "text-slate-400" : "text-slate-400"
-              }`}
-            />
+            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Ask in natural language: e.g. 'cloud hosting invoice over $200'..."
-              className={`w-full pl-10 pr-9 text-xs rounded-xl transition focus:outline-none focus:ring-2 ${
-                expanded
-                  ? "py-3 bg-white text-slate-900 placeholder:text-slate-400 border border-white/20 shadow-lg focus:ring-violet-400/50"
-                  : "py-2.5 bg-white text-slate-900 border border-slate-200 shadow-2xs focus:ring-violet-500/25 focus:border-violet-500"
-              }`}
+              className="w-full pl-10 pr-8 py-2.5 text-xs bg-[#071012] text-slate-100 placeholder:text-slate-500 border border-[#1a2f34] rounded-xl focus:outline-none focus:border-teal-500/60 transition"
             />
             {query && (
               <button
@@ -243,8 +182,7 @@ export default function SemanticSearch({ onOpenDocument, expanded = false }) {
                   setSearchResult(null);
                   setError("");
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-                title="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-slate-500 hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -255,11 +193,7 @@ export default function SemanticSearch({ onOpenDocument, expanded = false }) {
             value={topK}
             onChange={(e) => setTopK(Number(e.target.value))}
             aria-label="Top K results"
-            className={`px-3 text-xs rounded-xl focus:outline-none cursor-pointer ${
-              expanded
-                ? "py-3 bg-white/10 text-white border border-white/20 backdrop-blur-xs [&>option]:text-slate-900"
-                : "py-2.5 bg-white text-slate-700 border border-slate-200"
-            }`}
+            className="px-3 py-2.5 text-xs border border-[#1a2f34] rounded-xl bg-[#071012] text-slate-200 focus:outline-none focus:border-teal-500/60"
           >
             <option value={3}>Top 3</option>
             <option value={5}>Top 5</option>
@@ -270,37 +204,23 @@ export default function SemanticSearch({ onOpenDocument, expanded = false }) {
           <button
             type="submit"
             disabled={loading}
-            className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold rounded-xl transition cursor-pointer disabled:cursor-not-allowed shadow-sm ${
-              expanded
-                ? "px-5 py-3 bg-violet-500 hover:bg-violet-400 disabled:bg-slate-600 text-white"
-                : "px-4 py-2.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 disabled:from-slate-300 disabled:to-slate-300 text-white"
-            }`}
+            className="inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 disabled:from-[#122226] disabled:to-[#122226] disabled:text-slate-500 text-slate-950 text-xs font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer"
           >
-            {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Search className="w-4 h-4" />
-            )}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
             Search
           </button>
         </form>
 
-        {/* Filter Pills (Expanded) + Quick Query Suggestions */}
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+        {/* Quick Queries + File Type Filter Pills */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className={`text-[11px] mr-1 ${expanded ? "text-slate-400" : "text-slate-400"}`}>
-              Try:
-            </span>
+            <span className="text-[11px] text-slate-500 mr-1">Try:</span>
             {QUICK_QUERIES.map((q) => (
               <button
                 key={q}
                 type="button"
                 onClick={() => handleQuickQuery(q)}
-                className={`px-2.5 py-1 rounded-full text-[11px] transition cursor-pointer border ${
-                  expanded
-                    ? "bg-white/10 hover:bg-white/20 text-slate-200 border-white/15"
-                    : "bg-white/90 hover:bg-violet-100/80 text-slate-600 hover:text-violet-800 border-slate-200/80 hover:border-violet-200"
-                }`}
+                className="px-2.5 py-1 rounded-full text-[11px] bg-[#081012] hover:bg-[#112428] text-slate-300 hover:text-teal-300 border border-[#1a2f34] transition cursor-pointer"
               >
                 {q}
               </button>
@@ -308,8 +228,8 @@ export default function SemanticSearch({ onOpenDocument, expanded = false }) {
           </div>
 
           {expanded && (
-            <div className="flex items-center gap-1 bg-white/10 p-1 rounded-xl border border-white/15">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-300 mx-1.5" />
+            <div className="flex items-center gap-1 bg-[#071012] p-1 rounded-xl border border-[#1a2f34]">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 mx-1.5" />
               {FILE_TYPE_FILTERS.map((ft) => {
                 const active = fileTypeFilter === ft.value;
                 return (
@@ -319,8 +239,8 @@ export default function SemanticSearch({ onOpenDocument, expanded = false }) {
                     onClick={() => handleTypePillClick(ft.value)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer ${
                       active
-                        ? "bg-white text-slate-900 shadow-2xs"
-                        : "text-slate-300 hover:text-white hover:bg-white/10"
+                        ? "bg-teal-500/20 text-teal-300 border border-teal-500/30"
+                        : "text-slate-400 hover:text-slate-200"
                     }`}
                   >
                     {ft.label}
@@ -333,79 +253,50 @@ export default function SemanticSearch({ onOpenDocument, expanded = false }) {
       </div>
 
       {/* Results Body */}
-      <div className={expanded ? "p-6 bg-slate-50/40" : "p-5"}>
+      <div className="p-5">
         {error && (
-          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {!searchResult && !error && !loading && (
-          <div
-            className={`text-center text-xs text-slate-400 ${
-              expanded ? "py-14" : "py-8"
-            }`}
-          >
-            <div className="w-12 h-12 rounded-2xl bg-violet-50 border border-violet-100 text-violet-500 flex items-center justify-center mx-auto mb-3">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <p className="text-sm font-semibold text-slate-700">
-              Ready to search your document knowledge base
-            </p>
-            <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
-              Type any phrase or click a suggestion above to retrieve semantically ranked document
-              chunks and enriched invoice records.
-            </p>
+          <div className={`text-center text-xs text-slate-500 ${expanded ? "py-12" : "py-6"}`}>
+            <Sparkles className="w-7 h-7 mx-auto mb-2 text-teal-500/50" />
+            Enter a query above to search indexed chunks by semantic similarity.
           </div>
         )}
 
         {loading && (
-          <div className="py-12 flex flex-col items-center justify-center gap-2.5 text-xs text-slate-500">
-            <Loader2 className="w-6 h-6 animate-spin text-violet-600" />
-            <span>Embedding query &amp; searching Pinecone vector index...</span>
+          <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-slate-400">
+            <Loader2 className="w-6 h-6 animate-spin text-teal-400" />
+            <span>Querying Pinecone vector index...</span>
           </div>
         )}
 
         {searchResult && !loading && (
-          <div className="space-y-4">
-            {/* Result Summary Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-600">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                <span>
-                  Showing <strong className="text-slate-900">{matches.length}</strong> semantic
-                  match{matches.length === 1 ? "" : "es"} for{" "}
-                  <strong className="text-violet-700">&ldquo;{searchResult.query}&rdquo;</strong>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#081012] border border-[#16282c] text-xs text-slate-400">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-teal-400" />
+                <strong className="text-white">{matches.length}</strong> match
+                {matches.length === 1 ? "" : "es"} for{" "}
+                <strong className="text-teal-300">&ldquo;{searchResult.query}&rdquo;</strong>
+              </span>
+              {avgScore !== null && (
+                <span className="text-[11px] tabular-nums">
+                  Avg similarity: <strong className="text-white">{Math.round(avgScore * 100)}%</strong>
                 </span>
-              </div>
-
-              <div className="flex items-center gap-3 text-[11px] text-slate-500 tabular-nums">
-                {avgScore !== null && (
-                  <span>
-                    Avg similarity:{" "}
-                    <strong className="text-slate-800">{Math.round(avgScore * 100)}%</strong>
-                  </span>
-                )}
-                {searchResult.namespace && (
-                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono">
-                    ns: {searchResult.namespace}
-                  </span>
-                )}
-              </div>
+              )}
             </div>
 
             {matches.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl bg-white">
-                No matching chunks found in Pinecone for this query
-                {fileTypeFilter ? ` with type '${fileTypeFilter.toUpperCase()}'` : ""}.
+              <div className="py-10 text-center text-xs text-slate-500 border border-dashed border-[#1a2f34] rounded-xl">
+                No matching chunks found.
               </div>
             ) : (
-              <div
-                className={`space-y-3 overflow-y-auto pr-1 ${
-                  expanded ? "max-h-[600px]" : "max-h-[400px]"
-                }`}
-              >
+              <div className={`space-y-3 overflow-y-auto pr-1 ${expanded ? "max-h-[560px]" : "max-h-[380px]"}`}>
                 {matches.map((match, idx) => {
                   const snippet =
                     match.fields?.chunk_text ||
@@ -425,88 +316,78 @@ export default function SemanticSearch({ onOpenDocument, expanded = false }) {
                   return (
                     <div
                       key={cardKey}
-                      className="group p-4 rounded-2xl border border-slate-200/90 hover:border-violet-300 bg-white hover:shadow-sm transition-all"
+                      className="p-4 rounded-2xl border border-[#172b30] hover:border-teal-500/40 bg-[#081012] transition"
                     >
-                      {/* Top Row: Rank + Document Title + Score + Inspect */}
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span className="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-violet-100 text-slate-600 group-hover:text-violet-700 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums transition">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className="w-6 h-6 rounded-lg bg-[#112428] text-teal-300 text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                             #{idx + 1}
                           </span>
-                          <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+                          <div className="w-8 h-8 rounded-lg bg-[#0d1d20] border border-[#1a2f34] text-teal-400 flex items-center justify-center shrink-0 mt-0.5">
                             <FileText className="w-4 h-4" />
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <p className="text-xs font-bold text-slate-900 truncate">
-                                {docName}
-                              </p>
+                              <p className="text-xs font-semibold text-white truncate">{docName}</p>
                               {match.document?.file_type && (
-                                <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/70 text-slate-700 text-[10px] font-semibold uppercase">
+                                <span className="px-1.5 py-0.5 rounded bg-[#112428] text-teal-300 text-[10px] font-semibold uppercase">
                                   {match.document.file_type}
                                 </span>
                               )}
                               {match.page_number != null && (
-                                <span className="inline-flex items-center gap-1 text-[10px] text-slate-500">
+                                <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
                                   <Layers className="w-3 h-3" />
                                   Page {match.page_number}
                                 </span>
                               )}
                             </div>
-                            <p className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                            <p className="text-[10px] font-mono text-slate-500 truncate mt-0.5">
                               {match.id}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2.5 shrink-0">
+                        <div className="flex items-center gap-2 shrink-0">
                           <SimilarityMeter score={match.score} />
                           {match.documentId && (
                             <button
                               type="button"
                               onClick={() => onOpenDocument(match.documentId)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-600 hover:text-white bg-indigo-50 hover:bg-indigo-600 border border-indigo-200/70 hover:border-indigo-600 transition cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-teal-300 bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/30 transition cursor-pointer"
                             >
-                              Inspect
+                              Review
                               <ArrowUpRight className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>
                       </div>
 
-                      {/* Enriched PostgreSQL Invoice Metadata Bar */}
                       {inv && (
-                        <div className="mt-3 flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-slate-50/80 border border-slate-200/60 text-[11px]">
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-[#0b1518] border border-[#142529] text-[11px]">
                           {inv.invoice_number && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-semibold">
-                              <Receipt className="w-3 h-3 text-indigo-500" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#112428] text-slate-200 font-medium">
+                              <Receipt className="w-3 h-3 text-teal-400" />
                               {inv.invoice_number}
                             </span>
                           )}
                           {inv.supplier_name && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#112428] text-slate-300">
                               <Building2 className="w-3 h-3 text-slate-400" />
                               {inv.supplier_name}
                             </span>
                           )}
                           {inv.total != null && (
-                            <span className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/70 text-emerald-800 font-bold tabular-nums">
+                            <span className="px-2 py-0.5 rounded bg-teal-500/15 text-teal-300 font-semibold tabular-nums">
                               {inv.currency || "USD"} {inv.total}
-                            </span>
-                          )}
-                          {inv.review_status && (
-                            <span className="ml-auto text-[10px] uppercase font-semibold text-slate-500">
-                              {inv.review_status}
                             </span>
                           )}
                         </div>
                       )}
 
-                      {/* Highlighted Chunk Snippet */}
                       {snippet && (
-                        <div className="mt-3">
+                        <div className="mt-2.5">
                           <p
-                            className={`text-xs leading-relaxed text-slate-600 whitespace-pre-line bg-slate-50/50 pl-3.5 pr-3 py-2.5 rounded-r-xl border-l-2 border-violet-400 ${
+                            className={`text-xs leading-relaxed text-slate-300 whitespace-pre-line bg-[#0b1518] pl-3 pr-2.5 py-2 rounded-r-xl border-l-2 border-teal-500/60 ${
                               isExpandedSnippet ? "" : "line-clamp-3"
                             }`}
                           >
@@ -516,7 +397,7 @@ export default function SemanticSearch({ onOpenDocument, expanded = false }) {
                             <button
                               type="button"
                               onClick={() => toggleSnippet(cardKey)}
-                              className="mt-1 text-[11px] font-medium text-violet-600 hover:text-violet-800 cursor-pointer"
+                              className="mt-1 text-[11px] font-medium text-teal-400 hover:text-teal-300 cursor-pointer"
                             >
                               {isExpandedSnippet ? "Show less" : "Show full chunk"}
                             </button>

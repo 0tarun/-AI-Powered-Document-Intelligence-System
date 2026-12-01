@@ -16,7 +16,7 @@ const ACCEPTED_EXTENSIONS = ".pdf,.png,.jpg,.jpeg,.webp,.tiff,.tif,.csv,.xlsx,.x
 function getFileIcon(name) {
   const lower = (name || "").toLowerCase();
   if (lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")) {
-    return <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />;
+    return <FileSpreadsheet className="w-4 h-4 text-emerald-400 shrink-0" />;
   }
   if (
     lower.endsWith(".png") ||
@@ -26,9 +26,9 @@ function getFileIcon(name) {
     lower.endsWith(".tiff") ||
     lower.endsWith(".tif")
   ) {
-    return <ImageIcon className="w-4 h-4 text-violet-600 shrink-0" />;
+    return <ImageIcon className="w-4 h-4 text-teal-400 shrink-0" />;
   }
-  return <FileText className="w-4 h-4 text-indigo-600 shrink-0" />;
+  return <FileText className="w-4 h-4 text-sky-400 shrink-0" />;
 }
 
 export default function UploadCard({ onUploaded }) {
@@ -123,21 +123,21 @@ export default function UploadCard({ onUploaded }) {
   };
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
+    <div className="bg-[#0b1518] border border-[#172b30] rounded-2xl p-5">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-teal-500/15 border border-teal-500/30 text-teal-300 flex items-center justify-center">
             <UploadCloud className="w-4.5 h-4.5" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Batch Document Upload</h2>
-            <p className="text-xs text-slate-500">
-              PDF, JPG, PNG, TIFF, XLSX, XLS, CSV (max 20 MB/file)
+            <h2 className="text-sm font-semibold text-white">Document Intake</h2>
+            <p className="text-xs text-slate-400">
+              PDF, JPG, PNG, TIFF, XLSX, XLS, CSV (max 20 MB)
             </p>
           </div>
         </div>
         {selectedFiles.length > 0 && (
-          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">
             {selectedFiles.length} queued
           </span>
         )}
@@ -150,20 +150,20 @@ export default function UploadCard({ onUploaded }) {
           onDrop={handleDrop}
           className={`flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 cursor-pointer transition-all ${
             dragActive
-              ? "border-indigo-500 bg-indigo-50/70 scale-[0.99]"
-              : "border-slate-200 hover:border-indigo-400 bg-slate-50/60 hover:bg-slate-50"
+              ? "border-teal-400 bg-teal-500/10 scale-[0.99]"
+              : "border-[#1d353b] hover:border-teal-500/50 bg-[#081012] hover:bg-[#0c181b]"
           }`}
         >
-          <div className="w-10 h-10 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center mb-2.5">
+          <div className="w-10 h-10 rounded-full bg-[#0f2024] border border-[#1f3b41] flex items-center justify-center mb-2.5">
             <UploadCloud
-              className={`w-5 h-5 ${dragActive ? "text-indigo-600" : "text-slate-400"}`}
+              className={`w-5 h-5 ${dragActive ? "text-teal-300" : "text-slate-400"}`}
             />
           </div>
-          <span className="text-sm font-medium text-slate-700">
-            Drop files here or <span className="text-indigo-600">browse computer</span>
+          <span className="text-xs font-medium text-slate-200">
+            Drop files here or <span className="text-teal-400">browse computer</span>
           </span>
-          <span className="text-[11px] text-slate-400 mt-1">
-            Supports multi-file selection &amp; automatic SHA-256 deduplication
+          <span className="text-[11px] text-slate-500 mt-1">
+            Multi-file batch upload &amp; SHA-256 deduplication
           </span>
           <input
             ref={inputRef}
@@ -180,12 +180,12 @@ export default function UploadCard({ onUploaded }) {
             {selectedFiles.map((file, idx) => (
               <div
                 key={`${file.name}-${idx}`}
-                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200/70 text-xs"
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#081012] border border-[#16282c] text-xs"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {getFileIcon(file.name)}
-                  <span className="font-medium text-slate-700 truncate">{file.name}</span>
-                  <span className="text-slate-400 shrink-0 tabular-nums">
+                  <span className="font-medium text-slate-200 truncate">{file.name}</span>
+                  <span className="text-slate-500 shrink-0 tabular-nums">
                     ({(file.size / 1024).toFixed(1)} KB)
                   </span>
                 </div>
@@ -193,7 +193,7 @@ export default function UploadCard({ onUploaded }) {
                   type="button"
                   onClick={() => removeFile(idx)}
                   disabled={uploading}
-                  className="p-1 text-slate-400 hover:text-red-600 rounded transition cursor-pointer"
+                  className="p-1 text-slate-500 hover:text-red-400 rounded transition cursor-pointer"
                   title="Remove file"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -206,7 +206,7 @@ export default function UploadCard({ onUploaded }) {
         <button
           type="submit"
           disabled={uploading || selectedFiles.length === 0}
-          className="w-full inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-medium py-2.5 px-4 rounded-xl transition cursor-pointer disabled:cursor-not-allowed shadow-2xs"
+          className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 disabled:from-[#122226] disabled:to-[#122226] disabled:text-slate-500 text-slate-950 text-xs font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer disabled:cursor-not-allowed shadow-sm"
         >
           {uploading ? (
             <>
@@ -216,8 +216,7 @@ export default function UploadCard({ onUploaded }) {
           ) : (
             <>
               <UploadCloud className="w-4 h-4" />
-              Upload &amp; Process{" "}
-              {selectedFiles.length > 0 ? `(${selectedFiles.length})` : ""}
+              Upload &amp; Process {selectedFiles.length > 0 ? `(${selectedFiles.length})` : ""}
             </>
           )}
         </button>
@@ -230,10 +229,10 @@ export default function UploadCard({ onUploaded }) {
               key={idx}
               className={`p-2.5 rounded-xl text-xs flex items-start gap-2 border ${
                 item.type === "error"
-                  ? "bg-red-50 border-red-200 text-red-700"
+                  ? "bg-red-500/10 border-red-500/30 text-red-300"
                   : item.type === "info"
-                  ? "bg-amber-50 border-amber-200 text-amber-800"
-                  : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                  : "bg-teal-500/10 border-teal-500/30 text-teal-200"
               }`}
             >
               {item.type === "error" ? (

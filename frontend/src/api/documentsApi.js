@@ -75,3 +75,11 @@ export async function reprocessDocument(documentId) {
 
   return parseResponse(res, "Failed to reprocess document.");
 }
+
+export async function deleteDocument(documentId) {
+  const res = await fetch(`${API_BASE}/documents/${documentId}`, {
+    method: "DELETE",
+  });
+
+  return parseResponse(res, "Failed to delete document.");
+}
