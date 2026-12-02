@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import { Worker } from "bullmq";
 import "dotenv/config";
 import { redisConnection } from "../config/redis.js";
@@ -37,15 +38,16 @@ const worker = new Worker(
 
       let processorResult;
       try {
-        const response = await fetch(`${PROCESSOR_URL}/process`, {
+        const fileBuffer = await fs.readFile(filePath);
+        const formData = new FormData();
+        formData.append("file", new Blob([fileBuffer]), filename || "document");
+        formData.append("document_id", String(documentId));
+        if (fileType) formData.append("file_type", String(fileType));
+        formData.append("index_to_pinecone", "true");
+
+        const response = await fetch(`${PROCESSOR_URL}/process-upload`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            document_id: documentId,
-            file_path: filePath,
-            file_type: fileType,
-            index_to_pinecone: true,
-          }),
+          body: formData,
           signal: controller.signal,
         });
 

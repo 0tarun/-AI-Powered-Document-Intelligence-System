@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import os
+import shutil
+import tempfile
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from analyze import analyze_document
@@ -111,6 +115,37 @@ def endpoint_process(req: ProcessRequest) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/process-upload")
+def endpoint_process_upload(
+    file: UploadFile = File(...),
+    document_id: str | None = Form(None),
+    file_type: str | None = Form(None),
+    index_to_pinecone: bool = Form(True),
+    namespace: str | None = Form(None),
+) -> dict[str, Any]:
+    suffix = Path(file.filename or "").suffix or (f".{file_type}" if file_type else "")
+    tmp_fd, tmp_path = tempfile.mkstemp(suffix=suffix)
+    os.close(tmp_fd)
+    try:
+        with open(tmp_path, "wb") as out_file:
+            shutil.copyfileobj(file.file, out_file)
+
+        return process_document(
+            file_path=tmp_path,
+            file_type=file_type,
+            document_id=document_id,
+            index_to_pinecone=index_to_pinecone,
+            namespace=namespace,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    finally:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
 
 
 @app.post("/search")
