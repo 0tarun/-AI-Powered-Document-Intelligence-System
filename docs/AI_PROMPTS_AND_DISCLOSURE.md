@@ -1,8 +1,8 @@
-# AI Prompts & AI-Assisted Development Disclosure
+# AI Prompts & Development Notes
 
-## 1. Production Extraction Prompt (`python-processor/analyze.py`)
+## Extraction Prompt (`python-processor/analyze.py`)
 
-The system uses Google Gemini (`gemini-3.8-flash` with fallback to `gemini-3.8-flash-lite` and `gemini-2.5-flash-lite`) with strict JSON schema enforcement (`DocumentAnalysis` Pydantic model) and `temperature=0.1`:
+We use Google Gemini (`gemini-3.8-flash`, with fallback to `gemini-3.8-flash-lite` and `gemini-2.5-flash-lite`) at `temperature=0.1` with a strict Pydantic response schema (`DocumentAnalysis`) so the output always matches our database columns.
 
 ```text
 You are an AI Document Intelligence analyst.
@@ -17,18 +17,18 @@ Document Content:
 {clipped_text}
 ```
 
-### Design Safeguards
-- **No Hallucination**: Explicit instruction to leave missing or uncertain fields `null` or empty.
-- **Structured Output**: Enforced via `response_mime_type="application/json"` and `response_schema=DocumentAnalysis`.
-- **Large Document Windowing**: `_prepare_text_window()` preserves the first 65% (headers, invoice metadata) and trailing 35% (totals, summaries) when documents exceed 60,000 characters.
+### Key Choices
+- **Low temperature (`0.1`)**: Keeps numeric and date extraction consistent across runs.
+- **Null over guessing**: The prompt explicitly instructs the model to leave missing fields `null` instead of fabricating values.
+- **Large document handling**: Documents over 60,000 characters keep the first 65% (headers, vendor/customer info) and last 35% (totals, summaries) so key financial figures aren't lost.
 
 ---
 
-## 2. AI-Assisted Development Disclosure
+## AI-Assisted Development Disclosure
 
-AI coding assistance was used during development for:
-- Codebase auditing, bug identification, and refactoring across Node.js, Python, and React.
-- Designing the desktop UI components in React + Tailwind CSS.
-- Generating unit test scaffolds, evaluation scripts, and technical documentation.
+AI coding tools were used during development to assist with:
+- Reviewing edge cases in the Express/BullMQ worker and FastAPI endpoints
+- Refining React/Tailwind UI components for the desktop review layout
+- Writing unit test boilerplate and documentation drafts
 
-All generated code was reviewed, integrated, and verified against automated tests and production builds.
+All code was reviewed, integrated, and tested locally and on the deployed environment.
