@@ -38,7 +38,17 @@ const worker = new Worker(
 
       let processorResult;
       try {
-        const fileBuffer = await fs.readFile(filePath);
+        let fileBuffer;
+        try {
+          fileBuffer = await fs.readFile(filePath);
+        } catch (readErr) {
+          if (readErr?.code === "ENOENT") {
+            throw new Error(
+              "Uploaded file is missing on server (Render ephemeral storage resets on redeploy). Please delete and re-upload this document."
+            );
+          }
+          throw readErr;
+        }
         const formData = new FormData();
         formData.append("file", new Blob([fileBuffer]), filename || "document");
         formData.append("document_id", String(documentId));
